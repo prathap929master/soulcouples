@@ -151,7 +151,8 @@
       img.remove();
       const fallback = document.createElement('div');
       fallback.className = 'heic-tile';
-      fallback.innerHTML = `<span>HEIC</span><div>${item.name}</div>`;
+      const label = item.ext === '.heic' ? 'HEIC' : 'Unavailable';
+      fallback.innerHTML = `<span>${label}</span><div>${item.name}</div>`;
       card.appendChild(fallback);
     });
 
