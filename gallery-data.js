@@ -3853,17 +3853,6 @@ window.GALLERY_VIDEOS = [
     "dated": true
   },
   {
-    "name": "VID_20261125_133818008.mp4",
-    "src": "Littappi/Luttappi/VID_20261125_133818008.mp4",
-    "ext": ".mp4",
-    "sizeMB": 108.8,
-    "date": "2026-11-25",
-    "dateLabel": "Nov 25, 2026",
-    "month": "2026-11",
-    "monthLabel": "November 2026",
-    "dated": true
-  },
-  {
     "name": "VID_20261121_173150554.mp4",
     "src": "Littappi/Luttappi/VID_20261121_173150554.mp4",
     "ext": ".mp4",
