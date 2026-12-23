@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Soul Couples</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Minimal Password Gate -->
+  <section id="lock-screen" class="lock-screen" aria-label="Password gate">
+    <div class="lock-glow" aria-hidden="true"></div>
+
+    <div id="lock-card" class="lock-card">
+      <div class="crest" aria-hidden="true">
+        <svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22.5 39.5c-5.8-4.1-11.5-8.9-11.5-15.2a6.8 6.8 0 0 1 11.5-4.9A6.8 6.8 0 0 1 34 24.3c0 6.3-5.7 11.1-11.5 15.2z" opacity="0.92" />
+          <path d="M33.5 39.5c-5.8-4.1-11.5-8.9-11.5-15.2a6.8 6.8 0 0 1 11.5-4.9A6.8 6.8 0 0 1 45 24.3c0 6.3-5.7 11.1-11.5 15.2z" opacity="0.55" />
+          <circle cx="28" cy="27.2" r="2" fill="currentColor" stroke="none" />
+        </svg>
+      </div>
+
+      <h1 class="lock-title">Soul Couples</h1>
+
+      <form id="login-form" class="login-form" autocomplete="off">
+        <div class="input-wrap">
+          <input
+            type="password"
+            id="password-input"
+            placeholder="Password"
+            required
+            autofocus
+          />
+          <button type="button" id="toggle-pw" class="eye-btn" aria-label="Show password">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+        </div>
+        <p id="error-msg" class="error-msg" hidden>Wrong password</p>
+        <button type="submit" class="enter-btn">Enter</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Minimal Gallery -->
+  <div id="app" class="app" hidden>
+    <header class="header">
+      <div class="brand">
+        <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14.5 26c-4-2.8-8-6.1-8-10.4a4.6 4.6 0 0 1 8-3.2 4.6 4.6 0 0 1 8 3.2c0 4.3-4 7.6-8 10.4z" />
+          <path d="M21.5 26c-4-2.8-8-6.1-8-10.4a4.6 4.6 0 0 1 8-3.2 4.6 4.6 0 0 1 8 3.2c0 4.3-4 7.6-8 10.4z" opacity="0.55" />
+        </svg>
+        <span>Soul Couples</span>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="theme-btn" class="icon-btn" aria-label="Toggle theme" title="Toggle theme">
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button type="button" id="lock-btn" class="lock-btn">Lock</button>
+      </div>
+    </header>
+
+    <!-- Separate Photos & Videos Switch + Order Toggle -->
+    <div class="controls">
+      <nav class="tabs" aria-label="Media type">
+        <button type="button" id="tab-photos" class="tab active" data-tab="photos">
+          Photos <span id="photos-count" class="count">0</span>
+        </button>
+        <button type="button" id="tab-videos" class="tab" data-tab="videos">
+          Videos <span id="videos-count" class="count">0</span>
+        </button>
+      </nav>
+
+      <button type="button" id="order-btn" class="order-btn" title="Switch chronological order">
+        Newest first
+      </button>
+    </div>
+
+    <main id="gallery" class="gallery-sections"></main>
+
+    <div id="load-more-wrap" class="load-more-wrap" hidden>
+      <button type="button" id="load-more-btn" class="tab">Show more</button>
+    </div>
+  </div>
+
+  <!-- Minimal Lightbox / Video Viewer -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" hidden>
+    <button type="button" id="lb-close" class="lb-icon lb-close" aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+    <button type="button" id="lb-prev" class="lb-icon lb-prev" aria-label="Previous">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+
+    <div id="lb-stage" class="lb-stage">
+      <img id="lb-img" alt="" hidden />
+      <video id="lb-video" controls playsinline hidden></video>
+      <div id="lb-heic-note" class="heic-note" hidden>
+        <p>Preview unavailable for this HEIC file in your browser.</p>
+        <a id="lb-heic-link" class="lock-btn" target="_blank" rel="noopener">Open file</a>
+      </div>
+      <p id="lb-meta" class="lb-meta"></p>
+    </div>
+
+    <button type="button" id="lb-next" class="lb-icon lb-next" aria-label="Next">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+  </div>
+
+  <script src="gallery-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
