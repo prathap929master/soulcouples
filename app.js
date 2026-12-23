@@ -1,10 +1,10 @@
-/* Soul Couples — Minimal Password Gate with Separate Ordered Photos & Videos */
+/* Soul Couples — Fast, Minimal Password Gate with Separate Ordered Photos & Videos */
 (function () {
   'use strict';
 
   const PASSWORD = 'luttappi';
   const THEME_KEY = 'soul_couples_theme';
-  const BATCH_SIZE = 48;
+  const BATCH_SIZE = 24;
 
   const allPhotos = window.GALLERY_PHOTOS || [];
   const allVideos = window.GALLERY_VIDEOS || [];
@@ -12,7 +12,9 @@
   let activeTab = 'photos';   // 'photos' | 'videos'
   let sortOrder = 'newest';   // 'newest' | 'oldest'
   let currentList = [];
-  let visibleCount = BATCH_SIZE;
+  let renderedCount = 0;
+  let lastGroupMonth = null;
+  let lastGroupGrid = null;
   let currentIndex = -1;
 
   const $ = (id) => document.getElementById(id);
@@ -43,7 +45,7 @@
       $('password-input').value = '';
       $('lock-screen').hidden = true;
       $('app').hidden = false;
-      renderGallery(true);
+      resetAndRender();
     } else {
       $('error-msg').hidden = false;
       const card = $('lock-card');
@@ -71,14 +73,14 @@
     activeTab = tab;
     $('tab-photos').classList.toggle('active', tab === 'photos');
     $('tab-videos').classList.toggle('active', tab === 'videos');
-    renderGallery(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    resetAndRender();
+    window.scrollTo({ top: 0 });
   }
 
   $('order-btn').addEventListener('click', () => {
     sortOrder = sortOrder === 'newest' ? 'oldest' : 'newest';
     $('order-btn').textContent = sortOrder === 'newest' ? 'Newest first' : 'Oldest first';
-    renderGallery(true);
+    resetAndRender();
   });
 
   function buildOrderedList() {
@@ -89,50 +91,53 @@
     return [...dated, ...undated];
   }
 
-  /* ---------- Render Grouped Gallery ---------- */
-  function renderGallery(resetCount = false) {
-    if (resetCount) visibleCount = BATCH_SIZE;
+  /* ---------- Incremental Render (Zero DOM Destroy / Zero Lag) ---------- */
+  function resetAndRender() {
     currentList = buildOrderedList();
+    renderedCount = 0;
+    lastGroupMonth = null;
+    lastGroupGrid = null;
+    $('gallery').innerHTML = '';
+    appendNextBatch();
+  }
 
-    const slice = currentList.slice(0, visibleCount);
+  function appendNextBatch() {
+    if (renderedCount >= currentList.length) {
+      $('load-more-wrap').hidden = true;
+      return;
+    }
+
     const container = $('gallery');
-    container.innerHTML = '';
-
-    // Group visible items by month/year while preserving order
-    const groups = [];
-    for (let i = 0; i < slice.length; i++) {
-      const item = slice[i];
-      let last = groups[groups.length - 1];
-      if (!last || last.month !== item.month) {
-        last = { month: item.month, label: item.monthLabel, entries: [] };
-        groups.push(last);
-      }
-      last.entries.push({ item, idx: i });
-    }
-
     const isVideos = activeTab === 'videos';
+    const end = Math.min(renderedCount + BATCH_SIZE, currentList.length);
+    const frag = document.createDocumentFragment();
 
-    for (const group of groups) {
-      const section = document.createElement('section');
-      section.className = 'month-group';
+    for (let i = renderedCount; i < end; i++) {
+      const item = currentList[i];
+      if (!lastGroupGrid || lastGroupMonth !== item.month) {
+        const section = document.createElement('section');
+        section.className = 'month-group';
 
-      const heading = document.createElement('h2');
-      heading.className = 'month-heading';
-      heading.textContent = group.label;
-      section.appendChild(heading);
+        const heading = document.createElement('h2');
+        heading.className = 'month-heading';
+        heading.textContent = item.monthLabel;
+        section.appendChild(heading);
 
-      const grid = document.createElement('div');
-      grid.className = isVideos ? 'grid-videos' : 'grid-photos';
+        const grid = document.createElement('div');
+        grid.className = isVideos ? 'grid-videos' : 'grid-photos';
+        section.appendChild(grid);
 
-      for (const { item, idx } of group.entries) {
-        grid.appendChild(isVideos ? createVideoCard(item, idx) : createPhotoCard(item, idx));
+        frag.appendChild(section);
+        lastGroupMonth = item.month;
+        lastGroupGrid = grid;
       }
 
-      section.appendChild(grid);
-      container.appendChild(section);
+      lastGroupGrid.appendChild(isVideos ? createVideoCard(item, i) : createPhotoCard(item, i));
     }
 
-    $('load-more-wrap').hidden = visibleCount >= currentList.length;
+    container.appendChild(frag);
+    renderedCount = end;
+    $('load-more-wrap').hidden = renderedCount >= currentList.length;
   }
 
   function createPhotoCard(item, idx) {
@@ -142,12 +147,21 @@
     card.addEventListener('click', () => openLightbox(idx));
 
     const img = document.createElement('img');
-    img.src = item.src;
+    img.src = item.thumb || item.src;
     img.alt = item.dateLabel || 'Photo';
-    img.loading = 'lazy';
+    img.loading = idx < 8 ? 'eager' : 'lazy';
     img.decoding = 'async';
+    if (idx >= 12 && 'fetchPriority' in img) {
+      img.fetchPriority = 'low';
+    }
 
     img.addEventListener('error', () => {
+      // If lightweight thumbnail failed, try original file once before showing fallback
+      if (item.thumb && img.dataset.retried !== '1') {
+        img.dataset.retried = '1';
+        img.src = item.src;
+        return;
+      }
       img.remove();
       const fallback = document.createElement('div');
       fallback.className = 'heic-tile';
@@ -187,23 +201,19 @@
     return card;
   }
 
-  /* ---------- Progressive Scroll Loading ---------- */
-  $('load-more-btn').addEventListener('click', () => {
-    visibleCount += BATCH_SIZE;
-    renderGallery(false);
-  });
+  /* ---------- Smooth Infinite Scroll ---------- */
+  $('load-more-btn').addEventListener('click', appendNextBatch);
 
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting && !$('app').hidden && visibleCount < currentList.length) {
-        visibleCount += BATCH_SIZE;
-        renderGallery(false);
+      if (entries[0].isIntersecting && !$('app').hidden && renderedCount < currentList.length) {
+        appendNextBatch();
       }
-    }, { rootMargin: '300px' });
+    }, { rootMargin: '400px' });
     io.observe($('load-more-wrap'));
   }
 
-  /* ---------- Lightbox ---------- */
+  /* ---------- Lightbox (Loads Full Resolution Only On Click) ---------- */
   function openLightbox(idx) {
     if (!currentList.length) return;
     currentIndex = (idx + currentList.length) % currentList.length;
@@ -214,12 +224,14 @@
     const heic = $('lb-heic-note');
 
     img.hidden = true;
+    img.removeAttribute('src');
     heic.hidden = true;
     vid.pause();
     vid.removeAttribute('src');
     vid.hidden = true;
 
     if (activeTab === 'videos') {
+      vid.preload = 'metadata';
       vid.src = item.src;
       vid.hidden = false;
       vid.play().catch(() => {});
@@ -234,6 +246,7 @@
       img.hidden = false;
     } else {
       img.onerror = null;
+      img.decoding = 'async';
       img.src = item.src;
       img.alt = item.dateLabel || item.name;
       img.hidden = false;
@@ -245,7 +258,10 @@
   }
 
   function closeLightbox() {
+    const img = $('lb-img');
     const vid = $('lb-video');
+    img.removeAttribute('src');
+    img.hidden = true;
     vid.pause();
     vid.removeAttribute('src');
     vid.load();
